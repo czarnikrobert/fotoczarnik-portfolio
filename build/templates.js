@@ -1,5 +1,15 @@
 // templates.js — pure string-template functions used by build.js
 
+// Ikony w stylu liniowym (viewBox 24×24, obrys), rysowane w CSS przez `stroke: currentColor`.
+const NAV_ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  portfolio: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 16-5-5-9 9"/>',
+  analog: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 12h4M3 16h4M17 8h4M17 12h4M17 16h4"/>',
+  blog: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  about: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  contact: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+};
+
 const NAV_ITEMS = [
   { href: '/index.html', label: 'Start', key: 'home' },
   { href: '/portfolio.html', label: 'Portfolio', key: 'portfolio' },
@@ -9,24 +19,31 @@ const NAV_ITEMS = [
   { href: '/contact.html', label: 'Kontakt', key: 'contact' },
 ];
 
+// Nagłówek z logo + osobny, szklany pasek zakładek (`.tabbar`). Pasek jest rodzeństwem
+// nagłówka, a nie jego dzieckiem: `.nav--scrolled` ma backdrop-filter, który zamyka
+// elementy `position: fixed` w nagłówku, a na telefonie pasek jest przypięty do dołu ekranu.
+// Świecąca linia z „górką” pod aktywną zakładką to SVG rysowany przez tabbar.js.
 export function nav(active, site) {
-  const links = NAV_ITEMS.map(
-    (item) =>
-      `<li><a href="${item.href}"${item.key === active ? ' class="active"' : ''}>${item.label}</a></li>`
-  ).join('\n      ');
+  const items = NAV_ITEMS.map((item) => {
+    const isActive = item.key === active;
+    return `<li><a href="${item.href}" class="tabbar__item${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>
+          <svg class="tabbar__icon" viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[item.key]}</svg>
+          <span class="tabbar__label">${item.label}</span>
+        </a></li>`;
+  }).join('\n      ');
 
   return `
-  <nav class="nav" id="nav">
+  <header class="nav" id="nav">
     <a href="/index.html" class="nav__logo">
       <img src="/assets/images/brand/logo.png" alt="" class="nav__logo-mark">
       <span class="nav__logo-text">${site.name}</span>
     </a>
-    <ul class="nav__links" id="navLinks">
-      ${links}
+  </header>
+  <nav class="tabbar" id="tabbar" aria-label="Menu główne">
+    <svg class="tabbar__glow" aria-hidden="true"></svg>
+    <ul class="tabbar__list">
+      ${items}
     </ul>
-    <button class="nav__burger" id="navBurger" aria-label="Menu" aria-expanded="false">
-      <span></span><span></span><span></span>
-    </button>
   </nav>`;
 }
 
@@ -110,6 +127,7 @@ ${nav(active, site)}
 ${bodyHtml}
 ${footer(site)}
 <script src="/assets/js/core.js" defer></script>
+<script src="/assets/js/tabbar.js" defer></script>
 <script src="/assets/js/animations.js" defer></script>
 <script src="/assets/js/gallery.js" defer></script>
 <script src="/assets/js/timeline.js" defer></script>

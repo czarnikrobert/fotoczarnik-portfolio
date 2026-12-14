@@ -50,82 +50,174 @@
   letter-spacing: -0.01em;
 }
 
-.nav__links {
-  display: flex;
-  gap: 2.5rem;
+/* ---------- Tab bar (menu główne) ----------
+   Szklany pasek z ikonami. Na komputerze stoi w nagłówku po prawej, na telefonie
+   jest przypięty do dołu ekranu. Świecącą linię z „górką” pod aktywną zakładką
+   rysuje assets/js/tabbar.js w <svg class="tabbar__glow">. Kolor świecenia: --tabbar-glow. */
+.tabbar {
+  --tabbar-glow: var(--color-accent);
+  --tabbar-h: 58px;
+  position: fixed;
+  z-index: 101;
+  top: calc(1.5rem + 17px - var(--tabbar-h) / 2);
+  right: var(--gutter);
+  height: var(--tabbar-h);
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 32px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  color: var(--tabbar-glow);
+  animation: nav-in 0.8s var(--ease-out) both;
+  transition: top var(--duration) var(--ease-out);
 }
 
-.nav__links a {
+.tabbar--scrolled {
+  top: calc(1rem + 17px - var(--tabbar-h) / 2);
+}
+
+.tabbar__glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tabbar__glow-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px var(--tabbar-glow)) drop-shadow(0 0 9px var(--tabbar-glow));
+}
+
+.tabbar__list {
   position: relative;
-  font-size: 0.95rem;
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabbar__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 4.6rem;
+  height: 100%;
+  padding: 0 0.6rem;
   color: var(--color-text-dim);
   transition: color var(--duration-fast) var(--ease-out);
 }
 
-.nav__links a::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: -6px;
-  width: 0;
-  height: 1px;
-  background: var(--color-accent);
-  transition: width var(--duration) var(--ease-out);
+.tabbar__icon {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--duration) var(--ease-out);
 }
 
-.nav__links a:hover,
-.nav__links a.active {
+.tabbar__label {
+  position: relative;
+  font-size: 0.72rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.tabbar__item:hover,
+.tabbar__item:focus-visible,
+.tabbar__item.active,
+.tabbar__item.is-target {
   color: var(--color-text);
 }
 
-.nav__links a:hover::after,
-.nav__links a.active::after {
-  width: 100%;
+.tabbar__item:hover .tabbar__icon {
+  transform: translateY(-2px);
 }
 
-.nav__burger {
-  display: none;
-  position: relative;
-  width: 28px;
-  height: 20px;
-  z-index: 110;
+/* Aktywna zakładka: ikona podnosi się w górkę, nad podpisem świeci kropka. */
+.tabbar__item.active .tabbar__icon,
+.tabbar__item.is-target .tabbar__icon {
+  transform: translateY(-2px);
 }
 
-.nav__burger span {
+.tabbar__item.active .tabbar__label::before,
+.tabbar__item.is-target .tabbar__label::before {
+  content: '';
   position: absolute;
-  left: 0;
-  width: 100%;
-  height: 1.5px;
-  background: var(--color-text);
-  transition: transform var(--duration) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
+  left: 50%;
+  top: -6px;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  border-radius: 50%;
+  background: var(--tabbar-glow);
+  box-shadow: 0 0 6px var(--tabbar-glow);
 }
-.nav__burger span:nth-child(1) { top: 0; }
-.nav__burger span:nth-child(2) { top: 9px; }
-.nav__burger span:nth-child(3) { top: 18px; }
 
-.nav--open .nav__burger span:nth-child(1) { transform: translateY(9px) rotate(45deg); }
-.nav--open .nav__burger span:nth-child(2) { opacity: 0; }
-.nav--open .nav__burger span:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
+/* Po kliknięciu innej zakładki stara traci wyróżnienie od razu, zanim wczyta się strona. */
+.tabbar__list:has(.is-target) .tabbar__item.active:not(.is-target) {
+  color: var(--color-text-dim);
+}
+.tabbar__list:has(.is-target) .tabbar__item.active:not(.is-target) .tabbar__icon {
+  transform: none;
+}
+.tabbar__list:has(.is-target) .tabbar__item.active:not(.is-target) .tabbar__label::before {
+  content: none;
+}
+
+/* Bez JS (albo zanim tabbar.js narysuje linię) aktywna zakładka ma prosty świecący pasek. */
+.tabbar:not(.tabbar--ready) .tabbar__item.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  width: 2.2rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--tabbar-glow);
+  box-shadow: 0 0 8px var(--tabbar-glow);
+}
+.tabbar__list li {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
 
 @media (max-width: 860px) {
-  .nav__links {
-    position: fixed;
-    inset: 0;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2rem;
-    background: var(--color-bg);
-    transform: translateY(-100%);
-    opacity: 0;
-    transition: transform var(--duration-slow) var(--ease-out), opacity var(--duration) var(--ease-out);
+  .tabbar {
+    --tabbar-h: 62px;
+    top: auto;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    padding: 0 0.9rem;
+    background: linear-gradient(180deg, rgba(30, 27, 24, 0.72), rgba(20, 18, 16, 0.82));
+    animation-name: tabbar-up;
   }
-  .nav__links a { font-size: 1.4rem; }
-  .nav--open .nav__links {
-    transform: translateY(0);
-    opacity: 1;
+  .tabbar--scrolled { top: auto; }
+  .tabbar__list li { flex: 1; }
+  .tabbar__item {
+    min-width: 0;
+    width: 100%;
+    padding: 0;
   }
-  .nav__burger { display: block; }
+  .tabbar__label { font-size: 0.66rem; }
+  /* Miejsce na pasek pod stopką. */
+  body { padding-bottom: calc(62px + 1.5rem); }
+}
+
+@keyframes tabbar-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
 }
 
 /* ---------- Buttons ---------- */
