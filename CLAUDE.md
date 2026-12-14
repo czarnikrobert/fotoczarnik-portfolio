@@ -25,7 +25,7 @@ content/
   analog-gallery.json  ← galeria zdjęć z filmu na stronie Analog (9 realnych skanów od 2026-10-09 — patrz „Strona Analog”)
 assets/
   css/                 ← main.css (tokeny/reset), components.css (komponenty), animations.css (animacje)
-  js/                  ← core.js (nav), animations.js (reveal/parallax), gallery.js (lightbox/tilt/filtry/karuzela), timeline.js (rozwijanie osi czasu), banner.js (scroll-scrubbing baner — multi-instance, patrz sekcja niżej)
+  js/                  ← core.js (stan nagłówka przy przewijaniu), tabbar.js (świecąca linia menu — patrz „Menu: szklany pasek zakładek”), animations.js (reveal/parallax), gallery.js (lightbox/tilt/filtry/karuzela), timeline.js (rozwijanie osi czasu), banner.js (scroll-scrubbing baner — multi-instance, patrz sekcja niżej)
   images/
     brand/logo.png     ← logo w nawigacji (też źródło faviconu — favicon-32.png, favicon-16.png, apple-touch-icon.png w tym samym katalogu, wygenerowane z logo.png przez `sips`, podpięte w `layout()` w templates.js)
     hero/               ← zdjęcie hero na stronie głównej (nieużywane — patrz sekcja o banerze)
@@ -49,6 +49,18 @@ Strona Portfolio (`/portfolio.html`) i sekcja „Wybrane kadry” na stronie gł
 - **„Wybrane kadry” (strona główna)** — `.gallery-grid` bez modyfikatora, wciąż **pozioma, ręcznie przewijana karuzela** (`display:flex`, `overflow-x:auto`, `scroll-snap-type`), renderowana przez `carousel()`, który owija `galleryItem()` w `.carousel` z przyciskami strzałek (`[data-carousel-prev/next]`). Logika przewijania i wyłączania strzałek na krańcach jest w `gallery.js`.
 
 Obie używają tego samego `galleryItem()` i tych samych danych z `gallery.json` — różni je tylko wrapper i klasa CSS. Filtry kategorii na Portfolio nadal działają tak samo (pokazują/ukrywają elementy przez `display:none`); reset przewijania (`grid.scrollTo`) i `updateArrows()` w `gallery.js` uruchamiają się tylko, gdy element jest częścią karuzeli (`grid.closest('.carousel')`), więc na Portfolio są pomijane.
+
+## Menu: szklany pasek zakładek (od 2026-12-14)
+
+Robert przysłał film z menu „Glassy Navigation Tabs” i poprosił o takie samo. Zastąpiło dawne linki tekstowe i menu hamburger.
+
+- **Markup** (`nav()` w `templates.js`): `<header class="nav">` z samym logo oraz osobny `<nav class="tabbar">` z 6 zakładkami (ikona SVG + podpis, ikony w `NAV_ICONS`, aktywna ma `.active` i `aria-current="page"`). Pasek jest **rodzeństwem** nagłówka, nie dzieckiem: `.nav--scrolled` ma `backdrop-filter`, a on zamyka elementy `position: fixed` wewnątrz, przez co pasek na telefonie nie trzymałby się dołu ekranu.
+- **Wygląd** (`components.css`, sekcja „Tab bar”): szklana pigułka (`backdrop-filter`, półprzezroczyste tło, cienka ramka). Na komputerze stoi w nagłówku po prawej (`top` liczone od wysokości wiersza nagłówka, klasa `.tabbar--scrolled` z `core.js`). Poniżej 860 px jest przypięta do dołu ekranu (`bottom: max(0.75rem, env(safe-area-inset-bottom))`), a `body` dostaje `padding-bottom` na pasek. Kolor świecenia to zmienna `--tabbar-glow`, domyślnie akcent strony (`--color-accent`, bursztyn). Na filmie był turkus, ale Robert przyjął bursztyn.
+- **Świecąca linia z garbem** (`assets/js/tabbar.js`): SVG `.tabbar__glow` z dwiema ścieżkami (linia z gradientem zanikającym przy końcach + wypełnienie pod garbem), przeliczanymi w `draw()` z rozmiarów paska. Garb podąża za kursorem (`pointerenter` na zakładce, `focus` przy Tab) i wraca nad aktywną po `pointerleave`/`focusout`. **Robert chciał wprost, żeby garb jechał za myszką i płynnie** — dlatego ruch to krytycznie tłumiona sprężyna (`STIFFNESS`), która goni cel, a nie animacja o stałym czasie (ta przy szybkim przesuwaniu kursora szarpała, bo każde najechanie zaczynało ją od nowa). Przy szybkim przejeździe garb się obniża (`dip` zależny od prędkości).
+- **Przejście między stronami:** po kliknięciu indeks zakładki trafia do `sessionStorage` (`tabbar-from`), a następna strona startuje garb z tego miejsca. Myszką garb już stoi nad klikniętą zakładką, więc zostaje w miejscu. Na dotyk (bez najechania) dojeżdża od starej aktywnej zakładki.
+- **Garb przy skrajnych zakładkach** zaczyna się tuż przy końcu paska (`start`/`end` w `draw()`); boczny padding paska (1 rem, na telefonie 0,9 rem) jest dobrany tak, żeby garb się mieścił. Garb nie może przecinać ikony aktywnej zakładki — sprawdzone przez próbkowanie ścieżki (`getPointAtLength`) względem prostokątów ikon i podpisów.
+- **Bez JS** (albo zanim `tabbar.js` dorysuje linię) aktywna zakładka ma prosty świecący pasek (`.tabbar:not(.tabbar--ready) .tabbar__item.active::after`). `prefers-reduced-motion` — garb przeskakuje bez animacji.
+- **Panel podglądu Claude dławi `requestAnimationFrame`** (kilkanaście klatek na sekundę), więc animacja wygląda tam wolniej niż w zwykłej przeglądarce, a zrzuty ekranu łapią stan w trakcie wejścia paska (przygaszony). Stan końcowy sprawdzaj przez `javascript_tool` (`getAnimations()`, atrybut `d` ścieżki).
 
 ## Scroll-scrubbing baner wideo — multi-instance, `scrollBanner()` (od 2026-09-04, było hardcoded do jednej instancji)
 
